@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Become a Donor | BloodConnect</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✚</span> BloodConnect</a><nav><a href="index.html">Home</a><a class="active" href="register.html">Become a Donor</a><a href="search.html">Find Donors</a><a href="requests.html">Blood Requests</a><a href="admin.html">Admin</a></nav></header>
+  <main class="page-wrap">
+    <div class="page-heading"><span class="eyebrow">MAKE A DIFFERENCE</span><h1>Donor registration</h1><p>Enter your details to add a donor record to the local project database.</p></div>
+    <form id="donorForm" class="form-card">
+      <div class="form-grid">
+        <label>Donor ID<input name="id" placeholder="e.g. D101" required maxlength="12"></label>
+        <label>Full name<input name="name" placeholder="Your full name" required maxlength="60"></label>
+        <label>Age<input name="age" type="number" min="18" max="65" required></label>
+        <label>Blood group<select name="bloodGroup" required><option value="">Select blood group</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+        <label>Contact number<input name="contact" type="tel" placeholder="03XXXXXXXXX" required maxlength="20"></label>
+        <label>City<input name="city" placeholder="Your city" required maxlength="40"></label>
+      </div>
+      <label class="check-row"><input type="checkbox" name="available" checked> I am currently available to be contacted about donation.</label>
+      <label class="check-row"><input type="checkbox" required> I have permission to submit these details and understand they will be stored on this device.</label>
+      <button class="button button-red" type="submit">Register donor</button>
+      <p id="donorMessage" class="form-message" role="status"></p>
+    </form>
+  </main>
+  <footer><span>© 2026 BloodConnect</span><span>University C++ project prototype</span></footer><script src="script.js"></script>
+</body></html>

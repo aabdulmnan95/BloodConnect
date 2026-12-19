@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Find Donors | BloodConnect</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✚</span> BloodConnect</a><nav><a href="index.html">Home</a><a href="register.html">Become a Donor</a><a class="active" href="search.html">Find Donors</a><a href="requests.html">Blood Requests</a><a href="admin.html">Admin</a></nav></header>
+<main class="page-wrap">
+  <div class="page-heading"><span class="eyebrow">SEARCH THE DIRECTORY</span><h1>Find blood donors</h1><p>Filter available donor listings by blood group and city.</p></div>
+  <section class="form-card">
+    <div class="form-grid search-grid">
+      <label>Blood group<select id="searchGroup"><option value="">All groups</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+      <label>City<input id="searchCity" placeholder="Enter city"></label>
+    </div>
+    <button id="searchButton" class="button button-red">Search donors</button>
+    <p class="privacy-note">For privacy, public search results do not show phone numbers. Contact details should only be shared with the donor's permission.</p>
+    <div id="searchResults" class="results"><p class="muted">Search to view matching donors.</p></div>
+  </section>
+</main>
+<footer><span>© 2026 BloodConnect</span><span>University C++ project prototype</span></footer><script src="script.js"></script>
+</body></html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Blood Requests | BloodConnect</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✚</span> BloodConnect</a><nav><a href="index.html">Home</a><a href="register.html">Become a Donor</a><a href="search.html">Find Donors</a><a class="active" href="requests.html">Blood Requests</a><a href="admin.html">Admin</a></nav></header>
+<main class="page-wrap">
+  <div class="page-heading"><span class="eyebrow">REQUEST SUPPORT</span><h1>Submit a blood request</h1><p>Enter the basic information so the request can be reviewed.</p></div>
+  <form id="requestForm" class="form-card">
+    <div class="form-grid">
+      <label>Patient name<input name="patient" required maxlength="60"></label>
+      <label>Required blood group<select name="bloodGroup" required><option value="">Select blood group</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+      <label>Hospital name<input name="hospital" required maxlength="80"></label>
+      <label>City<input name="city" required maxlength="40"></label>
+      <label>Contact number<input name="contact" required maxlength="20"></label>
+    </div>
+    <label class="check-row"><input type="checkbox" required> I confirm that I have permission to submit this request.</label>
+    <button class="button button-red" type="submit">Submit request</button><p id="requestMessage" class="form-message" role="status"></p>
+  </form>
+</main>
+<footer><span>© 2026 BloodConnect</span><span>University C++ project prototype</span></footer><script src="script.js"></script></body></html>
