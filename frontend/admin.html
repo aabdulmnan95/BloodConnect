@@ -4,13 +4,19 @@
 <body>
 <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✚</span> BloodConnect</a><nav><a href="index.html">Home</a><a href="register.html">Become a Donor</a><a href="search.html">Find Donors</a><a href="requests.html">Blood Requests</a><a class="active" href="admin.html">Admin</a></nav></header>
 <main class="page-wrap">
-  <div class="page-heading"><span class="eyebrow">LOCAL PROJECT VIEW</span><h1>Admin dashboard</h1><p>Sign in to view records stored in the local SQLite database.</p></div>
-  <form id="adminLoginForm" class="form-card" hidden><h2>Admin sign in</h2><label for="adminPassword">Admin password</label><input id="adminPassword" name="password" type="password" autocomplete="current-password" required><button class="button" type="submit">Sign in</button><p id="adminLoginMessage" class="form-message" aria-live="polite"></p></form>
+  <div class="page-heading"><span class="eyebrow">ADMINISTRATION</span><h1>Admin dashboard</h1><p id="adminDescription">View donor and blood request records.</p></div>
+  <form id="adminLoginForm" class="form-card" hidden>
+    <h2>Admin sign in</h2>
+    <label for="adminPassword">Admin password</label>
+    <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+    <button class="button" type="submit">Sign in</button>
+    <p id="adminLoginMessage" class="form-message" aria-live="polite"></p>
+  </form>
   <div id="adminDashboard" hidden>
-  <div class="section-title"><div class="stats-grid"><div class="stat-card"><span>Total donors</span><strong id="totalDonors">—</strong></div><div class="stat-card"><span>Available donors</span><strong id="availableDonors">—</strong></div><div class="stat-card"><span>Blood requests</span><strong id="totalRequests">—</strong></div></div><button id="adminLogout" class="button button-small">Log out</button></div>
+  <div class="section-title"><div class="stats-grid"><div class="stat-card"><span>Total donors</span><strong id="totalDonors">—</strong></div><div class="stat-card"><span>Available donors</span><strong id="availableDonors">—</strong></div><div class="stat-card"><span>Blood requests</span><strong id="totalRequests">—</strong></div></div><button id="adminLogout" class="button button-small" hidden>Log out</button></div>
   <section class="form-card"><div class="section-title"><h2>Donor records</h2><button id="refreshAdmin" class="button button-small">Refresh</button></div><div id="adminDonors" class="table-wrap"></div></section>
   <section class="form-card"><h2>Blood requests</h2><div id="adminRequests" class="table-wrap"></div></section>
   </div>
-  <p class="privacy-note">Local demonstration only. Use sample data; this prototype is not intended for real donor or patient information.</p>
+  <p class="privacy-note">Use sample data only. The local C++ demo has no admin login and must not be exposed to the internet.</p>
 </main>
 <footer><span>© 2026 BloodConnect</span><span>University C++ project prototype</span></footer><script src="script.js"></script></body></html>

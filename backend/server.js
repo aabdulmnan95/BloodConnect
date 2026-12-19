@@ -5,7 +5,18 @@ const db = require("./database/db");
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-app.use(cors());
+const frontendOrigins = new Set(
+    (process.env.FRONTEND_ORIGINS || "https://aabdulmnan95.github.io")
+        .split(",").map(origin => origin.trim()).filter(Boolean)
+);
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin || process.env.NODE_ENV !== "production" || frontendOrigins.has(origin)) {
+            return callback(null, true);
+        }
+        return callback(null, false);
+    }
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
@@ -35,14 +46,10 @@ app.post("/api/admin/login", (req, res) => {
         });
     }
 
-    if (
-        typeof password !== "string" ||
-        password.length !== adminPassword.length ||
-        !crypto.timingSafeEqual(
-            Buffer.from(password),
-            Buffer.from(adminPassword)
-        )
-    ) {
+    const providedPassword = typeof password === "string" ? Buffer.from(password) : Buffer.alloc(0);
+    const configuredPassword = Buffer.from(adminPassword);
+    if (providedPassword.length !== configuredPassword.length ||
+        !crypto.timingSafeEqual(providedPassword, configuredPassword)) {
         return res.status(401).json({
             error: "Incorrect admin password."
         });

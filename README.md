@@ -1,50 +1,48 @@
-# BloodConnect — C++ Blood Donor Management System
+# BloodConnect
 
-A beginner-friendly university project with a web interface and a C++ backend.
+BloodConnect is a student demonstration project with an HTML/CSS/JavaScript frontend and two backend modes:
 
-## Features
-- Register donors
-- Search donors by blood group and city
-- Submit blood requests
-- View and manage records locally
-- Store records in text files so they remain after restarting
+- **Local C++ demo:** uses `backend/server.cpp` and saves sample records in `data/donors.txt` and `data/requests.txt`.
+- **Online demo:** GitHub Pages hosts the frontend; the Node.js API in `backend/server.js` stores records in SQLite.
 
-## C++ concepts used
-1D arrays, functions, loops, if/else, switch, strings, and file handling.
+Use sample data only. This prototype is not a medical service and is not ready for real donor or patient information.
 
-## Requirements
-- Windows 10/11
-- A C++17 compiler (MinGW-w64 / GCC recommended)
-- VS Code (optional)
-- The single-header library `httplib.h`
+## Run the local C++ demo
 
-## Add the C++ HTTP library
-The web browser needs an HTTP server to communicate with C++. This project uses cpp-httplib.
+Requirements: Windows, MinGW-w64/GCC with C++17, and `backend/httplib.h`.
 
-1. Open the official cpp-httplib repository: https://github.com/yhirose/cpp-httplib
-2. Download the single header file `httplib.h` from the repository.
-3. Put `httplib.h` inside the `backend` folder, beside `server.cpp`.
+1. Open PowerShell in the `backend` folder.
+2. Build the server:
 
-No JSON library is needed.
+   ```powershell
+   g++ -std=c++17 server.cpp -o bloodconnect.exe -lws2_32
+   ```
 
-## Run on Windows (MinGW)
-Open a terminal in the `backend` folder and run:
+3. Start it with `.\bloodconnect.exe` or double-click `Start_BloodConnect.bat`.
+4. Keep the server window open. Open `frontend/index.html` in Chrome or Edge.
 
-```bash
-g++ -std=c++17 server.cpp -o bloodconnect.exe -lws2_32
-.\bloodconnect.exe
-```
+The frontend automatically uses `http://localhost:8080` when opened locally. The C++ server reads/writes the text files in `data/`. The local admin page is a demonstration without authentication; the C++ server binds to localhost and must not be exposed to the internet.
 
-If your compiler cannot find `httplib.h`, check that it is in the same folder as `server.cpp`.
+## Online demo deployment
 
-Then open `frontend/index.html` in a browser. Keep the C++ server running while using the website.
+GitHub Actions publishes the `frontend/` folder to GitHub Pages. The frontend selects the Render API automatically when it is opened from the published site.
 
-The server listens on `http://localhost:8080`.
+The Render service should use the Dockerfile in `backend/` with:
 
-## Important
-- This is a local university-project prototype, not a production medical service.
-- Donor records are stored locally in `data/donors.txt` and `data/requests.txt`.
-- The search page intentionally does not display donor phone numbers publicly.
-- Do not enter real people's personal information without their informed permission.
-- The admin page is a local demonstration only and has no login/security system. Do not expose this server to the internet.
-- A real deployment would need authentication, HTTPS, secure database storage, consent management, and proper donor eligibility checks.
+- Root directory: `backend`
+- Dockerfile path: `Dockerfile`
+- Environment variable `ADMIN_PASSWORD`: set a strong secret in the Render dashboard
+- Environment variable `NODE_ENV`: `production`
+- Environment variable `FRONTEND_ORIGINS`: `https://aabdulmnan95.github.io`
+- Persistent disk mount path: `/var/data` (the container stores SQLite at `/var/data/bloodconnect.db`)
+
+Attach and verify the persistent disk before relying on records surviving redeploys. The online admin page uses the Node login; set its password as a Render secret. Local C++ records and online SQLite records are separate and are not automatically copied between them.
+
+If the Render service was previously configured to run `backend/backend/server.js`, update it to build the `backend/Dockerfile` as described above. That nested file is a legacy in-memory demo and loses records when it restarts.
+
+## Privacy and security
+
+- Use sample information for demonstrations.
+- Donor and patient contact details are sensitive. Do not collect real records without a responsible healthcare partner, clear consent, appropriate legal review, and a security review.
+- The local C++ admin endpoints have no login. Do not expose the local C++ server publicly.
+- For a real service, use a managed database and review authentication, access controls, backups, retention, deletion, monitoring, and applicable privacy requirements with qualified professionals.

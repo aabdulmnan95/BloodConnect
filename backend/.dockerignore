@@ -1,0 +1,7 @@
+node_modules
+database/*.db
+database/*.db-*
+bloodconnect.exe
+server.cpp
+httplib.h
+backend/
