@@ -34,7 +34,10 @@ const validGroups = [
 app.get("/api/health", async (req, res) => {
     try {
         await pool.query("SELECT 1");
-        res.json({ status: "BloodConnect server is running" });
+        res.json({
+            status: "BloodConnect server is running",
+            database: "connected"
+        });
     } catch (error) {
         console.error("Database health check failed:", error);
         res.status(503).json({ error: "Database is temporarily unavailable." });
