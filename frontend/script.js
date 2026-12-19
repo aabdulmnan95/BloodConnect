@@ -1,12 +1,20 @@
 const API = "http://localhost:8080";
+const ADMIN_TOKEN_KEY = "bloodconnectAdminToken";
 
 async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/x-www-form-urlencoded", ...(options.headers || {}) };
+  const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+  if (token && path.startsWith("/api/admin/")) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(API + path, {
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    headers,
     ...options
   });
   const data = await response.json();
-  if (!response.ok || data.error) throw new Error(data.error || "Something went wrong.");
+  if (!response.ok || data.error) {
+    const error = new Error(data.error || "Something went wrong.");
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 function formData(form) {
@@ -29,7 +37,7 @@ if (donorForm) {
       const result = await api("/api/donors", { method: "POST", body: values.toString() });
       message("donorMessage", result.message, true);
       donorForm.reset();
-    } catch (error) { message("donorMessage", error.message + " Is the C++ server running?", false); }
+    } catch (error) { message("donorMessage", error.message + " Is the Node server running?", false); }
   });
 }
 
@@ -65,11 +73,36 @@ async function loadSearch() {
         <div><h3>${escapeHtml(d.name)}</h3><p>${escapeHtml(d.city)} · ${escapeHtml(d.id)}</p></div>
         <span class="blood-badge">${escapeHtml(d.bloodGroup)}</span>
       </article>`).join("");
-  } catch (error) { results.innerHTML = '<p class="error">Could not connect to the C++ server. Start the server and refresh.</p>'; }
+  } catch (error) { results.innerHTML = '<p class="error">Could not connect to the Node server. Start it and refresh.</p>'; }
 }
 
 const refreshAdmin = document.getElementById("refreshAdmin");
-if (refreshAdmin) { refreshAdmin.addEventListener("click", loadAdmin); loadAdmin(); }
+const adminLoginForm = document.getElementById("adminLoginForm");
+const adminDashboard = document.getElementById("adminDashboard");
+const adminLogout = document.getElementById("adminLogout");
+if (refreshAdmin) refreshAdmin.addEventListener("click", loadAdmin);
+if (adminLoginForm) {
+  adminLoginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = adminLoginForm.elements.password.value;
+    try {
+      const result = await api("/api/admin/login", { method: "POST", body: new URLSearchParams({ password }).toString() });
+      localStorage.setItem(ADMIN_TOKEN_KEY, result.token);
+      adminLoginForm.reset();
+      message("adminLoginMessage", "Login successful.", true);
+      await loadAdmin();
+    } catch (error) { message("adminLoginMessage", error.message, false); }
+  });
+}
+if (adminLogout) adminLogout.addEventListener("click", async () => {
+  try { await api("/api/admin/logout", { method: "POST" }); } catch (_) { /* Clear a token that may have expired. */ }
+  localStorage.removeItem(ADMIN_TOKEN_KEY);
+  showAdminLogin();
+});
+if (adminLoginForm) {
+  if (localStorage.getItem(ADMIN_TOKEN_KEY)) loadAdmin();
+  else showAdminLogin();
+}
 async function loadAdmin() {
   try {
     const [donorData, requestData] = await Promise.all([api("/api/admin/donors"), api("/api/admin/requests")]);
@@ -78,9 +111,18 @@ async function loadAdmin() {
     document.getElementById("totalRequests").textContent = requestData.requests.length;
     document.getElementById("adminDonors").innerHTML = table(["ID","Name","Age","Group","Contact","City","Available"], donorData.donors.map(d => [d.id,d.name,d.age,d.bloodGroup,d.contact,d.city,d.available ? "Yes" : "No"]));
     document.getElementById("adminRequests").innerHTML = table(["Patient","Group","Hospital","City","Contact"], requestData.requests.map(r => [r.patient,r.bloodGroup,r.hospital,r.city,r.contact]));
+    adminLoginForm.hidden = true;
+    adminDashboard.hidden = false;
   } catch (error) {
-    document.getElementById("adminDonors").innerHTML = '<p class="error">Could not connect to the C++ server. Start the server and refresh.</p>';
+    if (error.status === 401) localStorage.removeItem(ADMIN_TOKEN_KEY);
+    showAdminLogin(error.status === 401 ? "Please sign in to view the dashboard." : `${error.message} Check that the Node server is running.`);
   }
+}
+function showAdminLogin(text = "") {
+  if (!adminLoginForm) return;
+  adminDashboard.hidden = true;
+  adminLoginForm.hidden = false;
+  if (text) message("adminLoginMessage", text, false);
 }
 function table(headers, rows) {
   if (!rows.length) return '<p class="muted">No records yet.</p>';

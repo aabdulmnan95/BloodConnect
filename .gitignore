@@ -1,1 +1,6 @@
 backend/bloodconnect.exe
+backend/node_modules/
+backend/database/bloodconnect.db
+backend/database/bloodconnect.db-journal
+backend/database/bloodconnect.db-wal
+backend/database/bloodconnect.db-shm
