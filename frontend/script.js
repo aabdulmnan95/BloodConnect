@@ -1,3 +1,5 @@
+const API = "https://bloodconnect-v7tj.onrender.com";
+
 // ADMIN DASHBOARD
 
 const adminLoginForm = document.getElementById("adminLoginForm");
