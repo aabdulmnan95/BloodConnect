@@ -1,149 +1,168 @@
-const API = "https://bloodconnect-v7tj.onrender.com";
+// ADMIN DASHBOARD
 
-async function api(path, options = {}) {
-    const response = await fetch(API + path, {
-        ...options,
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
+const adminLoginForm = document.getElementById("adminLoginForm");
+
+if (adminLoginForm) {
+
+    const loginSection = document.getElementById("loginSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const loginMessage = document.getElementById("loginMessage");
+    const adminMessage = document.getElementById("adminMessage");
+
+    async function adminFetch(path, token) {
+        const response = await fetch(API + path, {
+            headers: {
+                "Authorization": token
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Request failed.");
         }
-    });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.error || "Something went wrong.");
+        return data;
     }
 
-    return data;
-}
-
-function formData(form) {
-    const values = new URLSearchParams();
-    new FormData(form).forEach((value, key) => {
-        values.append(key, value);
-    });
-    return values.toString();
-}
-
-function message(id, text, success) {
-    const el = document.getElementById(id);
-    if (el) {
-        el.textContent = text;
-        el.className = "form-message " + (success ? "success" : "error");
-    }
-}
-
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, ch => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    }[ch]));
-}
-
-// Donor Registration
-const donorForm = document.getElementById("donorForm");
-
-if (donorForm) {
-    donorForm.addEventListener("submit", async event => {
-        event.preventDefault();
-
-        const values = new URLSearchParams(formData(donorForm));
-
-        values.set(
-            "available",
-            donorForm.elements.available.checked ? "1" : "0"
-        );
+    async function loadAdminDashboard() {
+        const token = sessionStorage.getItem("adminToken");
 
         try {
-            const result = await api("/api/donors", {
-                method: "POST",
-                body: values.toString()
-            });
+            const data = await adminFetch("/api/admin/dashboard", token);
 
-            message("donorMessage", result.message, true);
-            donorForm.reset();
+            document.getElementById("totalDonors").textContent =
+                data.totalDonors;
+
+            document.getElementById("availableDonors").textContent =
+                data.availableDonors;
+
+            document.getElementById("totalRequests").textContent =
+                data.totalRequests;
+
+            const donorTable = document.getElementById("adminDonors");
+            const requestTable = document.getElementById("adminRequests");
+
+            donorTable.innerHTML = `
+                <table>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Blood Group</th>
+                        <th>City</th>
+                        <th>Availability</th>
+                    </tr>
+                    ${data.donors.map(d => `
+                        <tr>
+                            <td>${escapeHtml(d.id)}</td>
+                            <td>${escapeHtml(d.name)}</td>
+                            <td>${escapeHtml(d.age)}</td>
+                            <td>${escapeHtml(d.bloodGroup)}</td>
+                            <td>${escapeHtml(d.city)}</td>
+                            <td>${d.available ? "Available" : "Unavailable"}</td>
+                        </tr>
+                    `).join("")}
+                </table>
+            `;
+
+            requestTable.innerHTML = `
+                <table>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Blood Group</th>
+                        <th>Hospital</th>
+                        <th>City</th>
+                    </tr>
+                    ${data.requests.map(r => `
+                        <tr>
+                            <td>${escapeHtml(r.patient)}</td>
+                            <td>${escapeHtml(r.bloodGroup)}</td>
+                            <td>${escapeHtml(r.hospital)}</td>
+                            <td>${escapeHtml(r.city)}</td>
+                        </tr>
+                    `).join("")}
+                </table>
+            `;
+
+            if (data.donors.length === 0) {
+                donorTable.textContent = "No donor records found.";
+            }
+
+            if (data.requests.length === 0) {
+                requestTable.textContent = "No blood requests found.";
+            }
 
         } catch (error) {
-            message("donorMessage", error.message, false);
+            sessionStorage.removeItem("adminToken");
+            loginSection.style.display = "block";
+            dashboardSection.style.display = "none";
+            loginMessage.textContent = error.message;
         }
-    });
-}
+    }
 
-// Blood Requests
-const requestForm = document.getElementById("requestForm");
+    adminLoginForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
 
-if (requestForm) {
-    requestForm.addEventListener("submit", async event => {
-        event.preventDefault();
+        loginMessage.textContent = "Checking login...";
 
         try {
-            const result = await api("/api/requests", {
+            const password =
+                document.getElementById("adminPassword").value;
+
+            const response = await fetch(API + "/api/admin/login", {
                 method: "POST",
-                body: formData(requestForm)
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: new URLSearchParams({ password })
             });
 
-            message("requestMessage", result.message, true);
-            requestForm.reset();
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Login failed.");
+            }
+
+            sessionStorage.setItem("adminToken", data.token);
+
+            loginSection.style.display = "none";
+            dashboardSection.style.display = "block";
+
+            adminLoginForm.reset();
+
+            await loadAdminDashboard();
 
         } catch (error) {
-            message("requestMessage", error.message, false);
+            loginMessage.textContent = error.message;
         }
     });
-}
 
-// Donor Search
-const searchButton = document.getElementById("searchButton");
+    document.getElementById("refreshAdmin").addEventListener(
+        "click", loadAdminDashboard
+    );
 
-if (searchButton) {
-    searchButton.addEventListener("click", loadSearch);
-    loadSearch();
-}
+    document.getElementById("logoutAdmin").addEventListener(
+        "click", async function() {
 
-async function loadSearch() {
-    const results = document.getElementById("searchResults");
+            const token = sessionStorage.getItem("adminToken");
 
-    if (!results) return;
+            try {
+                await fetch(API + "/api/admin/logout", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": token
+                    }
+                });
+            } catch (error) {
+                console.log(error);
+            }
 
-    const group = document.getElementById("searchGroup").value;
-    const city = document.getElementById("searchCity").value.trim();
+            sessionStorage.removeItem("adminToken");
 
-    const params = new URLSearchParams({ group, city });
-
-    results.textContent = "Searching...";
-
-    try {
-        const data = await api("/api/donors?" + params.toString());
-
-        if (!data.donors.length) {
-            results.textContent = "No matching donors found.";
-            return;
+            dashboardSection.style.display = "none";
+            loginSection.style.display = "block";
+            loginMessage.textContent = "Logged out successfully.";
         }
-
-        results.innerHTML = data.donors.map(d => `
-            <article class="result-card">
-                <div>
-                    <h3>${escapeHtml(d.name)}</h3>
-                    <p>${escapeHtml(d.city)} · ${escapeHtml(d.id)}</p>
-                </div>
-                <span class="blood-badge">
-                    ${escapeHtml(d.bloodGroup)}
-                </span>
-            </article>
-        `).join("");
-
-    } catch (error) {
-        results.textContent = "Could not connect to the JavaScript server.";
-    }
-}
-
-// Admin Dashboard
-const refreshAdmin = document.getElementById("refreshAdmin");
-
-if (refreshAdmin) {
-    refreshAdmin.addEventListener("click", () => {
-        message("adminDonors", "Admin dashboard is not connected yet.", false);
-    });
+    );
 }
