@@ -1,5 +1,15 @@
 const API = "https://bloodconnect-v7tj.onrender.com";
-
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[char];
+    });
+}
 // ADMIN DASHBOARD
 
 const adminLoginForm = document.getElementById("adminLoginForm");
