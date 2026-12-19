@@ -10,6 +10,53 @@ function escapeHtml(value) {
         }[char];
     });
 }
+// DONOR REGISTRATION
+
+const donorForm = document.getElementById("donorForm");
+
+if (donorForm) {
+    donorForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(donorForm);
+
+        const donorData = {
+            id: formData.get("id"),
+            name: formData.get("name"),
+            age: formData.get("age"),
+            bloodGroup: formData.get("bloodGroup"),
+            contact: formData.get("contact"),
+            city: formData.get("city"),
+            available: formData.get("available") ? "1" : "0"
+        };
+
+        const message = document.getElementById("donorMessage");
+
+        try {
+            message.textContent = "Registering donor...";
+
+            const response = await fetch(API + "/api/donors", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(donorData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Registration failed.");
+            }
+
+            message.textContent = "Donor registered successfully!";
+            donorForm.reset();
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    });
+}
 // ADMIN DASHBOARD
 
 const adminLoginForm = document.getElementById("adminLoginForm");
