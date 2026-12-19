@@ -1,4 +1,4 @@
-const API = "http://localhost:8080";
+const API = "https://bloodconnect-v7tj.onrender.com";
 
 async function api(path, options = {}) {
     const response = await fetch(API + path, {
