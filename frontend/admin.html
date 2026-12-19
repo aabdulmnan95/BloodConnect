@@ -1,13 +1,105 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin | BloodConnect</title><link rel="stylesheet" href="style.css"></head>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | BloodConnect</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 <body>
-<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✚</span> BloodConnect</a><nav><a href="index.html">Home</a><a href="register.html">Become a Donor</a><a href="search.html">Find Donors</a><a href="requests.html">Blood Requests</a><a class="active" href="admin.html">Admin</a></nav></header>
+
+<header class="site-header">
+    <a class="brand" href="index.html">
+        <span class="brand-mark">✚</span> BloodConnect
+    </a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="register.html">Become a Donor</a>
+        <a href="search.html">Find Donors</a>
+        <a href="requests.html">Blood Requests</a>
+        <a class="active" href="admin.html">Admin</a>
+    </nav>
+</header>
+
 <main class="page-wrap">
-  <div class="page-heading"><span class="eyebrow">LOCAL PROJECT VIEW</span><h1>Admin dashboard</h1><p>View records stored by this local C++ application.</p></div>
-  <div class="stats-grid"><div class="stat-card"><span>Total donors</span><strong id="totalDonors">—</strong></div><div class="stat-card"><span>Available donors</span><strong id="availableDonors">—</strong></div><div class="stat-card"><span>Blood requests</span><strong id="totalRequests">—</strong></div></div>
-  <section class="form-card"><div class="section-title"><h2>Donor records</h2><button id="refreshAdmin" class="button button-small">Refresh</button></div><div id="adminDonors" class="table-wrap"></div></section>
-  <section class="form-card"><h2>Blood requests</h2><div id="adminRequests" class="table-wrap"></div></section>
-  <p class="privacy-note">Demo limitation: this dashboard has no login system. Keep the server on your own computer and use sample data for demonstrations.</p>
+
+    <div class="page-heading">
+        <span class="eyebrow">ADMINISTRATION</span>
+        <h1>Admin Dashboard</h1>
+        <p>Manage donor records and blood requests.</p>
+    </div>
+
+    <section class="form-card" id="loginSection">
+        <h2>Admin Login</h2>
+
+        <form id="adminLoginForm">
+            <label for="adminPassword">Admin Password</label>
+            <input type="password" id="adminPassword"
+                   placeholder="Enter admin password" required>
+
+            <button type="submit" class="button">Login</button>
+            <p id="loginMessage" class="form-message"></p>
+        </form>
+    </section>
+
+    <section id="dashboardSection" style="display:none;">
+
+        <div class="section-title">
+            <h2>Dashboard Overview</h2>
+            <button id="logoutAdmin" class="button button-small">
+                Logout
+            </button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Total Donors</span>
+                <strong id="totalDonors">0</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>Available Donors</span>
+                <strong id="availableDonors">0</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>Blood Requests</span>
+                <strong id="totalRequests">0</strong>
+            </div>
+        </div>
+
+        <section class="form-card">
+            <div class="section-title">
+                <h2>Donor Records</h2>
+                <button id="refreshAdmin" class="button button-small">
+                    Refresh
+                </button>
+            </div>
+            <div id="adminDonors" class="table-wrap"></div>
+        </section>
+
+        <section class="form-card">
+            <h2>Blood Requests</h2>
+            <div id="adminRequests" class="table-wrap"></div>
+        </section>
+
+        <p id="adminMessage" class="form-message"></p>
+
+    </section>
+
+    <p class="privacy-note">
+        Admin access is restricted. This is a student project prototype.
+        Do not enter real donor or patient information.
+    </p>
+
 </main>
-<footer><span>© 2026 BloodConnect</span><span>University C++ project prototype</span></footer><script src="script.js"></script></body></html>
+
+<footer>
+    <span>© 2026 BloodConnect</span>
+    <span>University Project Prototype</span>
+</footer>
+
+<script src="script.js"></script>
+
+</body>
+</html>
