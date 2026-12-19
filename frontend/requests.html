@@ -1,171 +1,98 @@
-const API = "https://bloodconnect-v7tj.onrender.com";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Requests | BloodConnect</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 
-// HELPER FUNCTION
+<body>
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, function(char) {
-        return {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        }[char];
-    });
-}
+<header class="site-header">
+    <a class="brand" href="index.html">
+        <span class="brand-mark">✚</span> BloodConnect
+    </a>
 
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="register.html">Become a Donor</a>
+        <a href="search.html">Find Donors</a>
+        <a class="active" href="requests.html">Blood Requests</a>
+        <a href="admin.html">Admin</a>
+    </nav>
+</header>
 
-// 1. DONOR REGISTRATION
+<main class="page-wrap">
 
-const donorForm = document.getElementById("donorForm");
+    <div class="page-heading">
+        <span class="eyebrow">REQUEST SUPPORT</span>
+        <h1>Submit a blood request</h1>
+        <p>Enter the basic information so the request can be reviewed.</p>
+    </div>
 
-if (donorForm) {
-    donorForm.addEventListener("submit", async function(e) {
-        e.preventDefault();
+    <form id="requestForm" class="form-card">
 
-        const formData = new FormData(donorForm);
+        <div class="form-grid">
 
-        const donorData = {
-            id: formData.get("id"),
-            name: formData.get("name"),
-            age: formData.get("age"),
-            bloodGroup: formData.get("bloodGroup"),
-            contact: formData.get("contact"),
-            city: formData.get("city"),
-            available: formData.get("available") ? "1" : "0"
-        };
+            <label>
+                Patient name
+                <input name="patient" required maxlength="60">
+            </label>
 
-        const message = document.getElementById("donorMessage");
+            <label>
+                Required blood group
+                <select name="bloodGroup" required>
+                    <option value="">Select blood group</option>
+                    <option>A+</option>
+                    <option>A-</option>
+                    <option>B+</option>
+                    <option>B-</option>
+                    <option>AB+</option>
+                    <option>AB-</option>
+                    <option>O+</option>
+                    <option>O-</option>
+                </select>
+            </label>
 
-        try {
-            message.textContent = "Registering donor...";
+            <label>
+                Hospital name
+                <input name="hospital" required maxlength="80">
+            </label>
 
-            const response = await fetch(API + "/api/donors", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(donorData)
-            });
+            <label>
+                City
+                <input name="city" required maxlength="40">
+            </label>
 
-            const data = await response.json();
+            <label>
+                Contact number
+                <input name="contact" required maxlength="20">
+            </label>
 
-            if (!response.ok) {
-                throw new Error(data.error || "Registration failed.");
-            }
+        </div>
 
-            message.textContent = "Donor registered successfully!";
-            donorForm.reset();
+        <label class="check-row">
+            <input type="checkbox" required>
+            I confirm that I have permission to submit this request.
+        </label>
 
-        } catch (error) {
-            message.textContent = error.message;
-        }
-    });
-}
+        <button class="button button-red" type="submit">
+            Submit request
+        </button>
 
+        <p id="requestMessage" class="form-message" role="status"></p>
 
-// 2. BLOOD REQUEST
+    </form>
 
-const requestForm = document.getElementById("requestForm");
+</main>
 
-if (requestForm) {
-    requestForm.addEventListener("submit", async function(e) {
-        e.preventDefault();
+<footer>
+    <span>© 2026 BloodConnect</span>
+    <span>University project prototype</span>
+</footer>
 
-        const formData = new FormData(requestForm);
+<script src="script.js"></script>
 
-        const requestData = {
-            patient: formData.get("patient"),
-            bloodGroup: formData.get("bloodGroup"),
-            hospital: formData.get("hospital"),
-            city: formData.get("city"),
-            contact: formData.get("contact")
-        };
-
-        const message = document.getElementById("requestMessage");
-
-        try {
-            message.textContent = "Submitting request...";
-
-            const response = await fetch(API + "/api/requests", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(requestData)
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Request failed.");
-            }
-
-            message.textContent = "Blood request submitted successfully!";
-            requestForm.reset();
-
-        } catch (error) {
-            message.textContent = error.message;
-        }
-    });
-}
-
-
-// 3. ADMIN DASHBOARD
-
-const adminLoginForm = document.getElementById("adminLoginForm");
-
-if (adminLoginForm) {
-
-    const loginSection = document.getElementById("loginSection");
-    const dashboardSection = document.getElementById("dashboardSection");
-    const loginMessage = document.getElementById("loginMessage");
-
-    async function adminFetch(path, token) {
-        const response = await fetch(API + path, {
-            headers: {
-                "Authorization": token
-            }
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "Request failed.");
-        }
-
-        return data;
-    }
-
-    async function loadAdminDashboard() {
-        const token = sessionStorage.getItem("adminToken");
-
-        try {
-            const data = await adminFetch("/api/admin/dashboard", token);
-
-            document.getElementById("totalDonors").textContent =
-                data.totalDonors;
-
-            document.getElementById("availableDonors").textContent =
-                data.availableDonors;
-
-            document.getElementById("totalRequests").textContent =
-                data.totalRequests;
-
-            const donorTable = document.getElementById("adminDonors");
-            const requestTable = document.getElementById("adminRequests");
-
-            donorTable.innerHTML = `
-                <table>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Age</th>
-                        <th>Blood Group</th>
-                        <th>City</th>
-                        <th>Availability</th>
-                    </tr>
-
-                    ${data.donors.map(d => `
-                        <tr>
-                            <td>${escape
+</body>
+</html>
