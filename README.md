@@ -3,7 +3,7 @@
 BloodConnect is a student demonstration project with an HTML/CSS/JavaScript frontend and two backend modes:
 
 - **Local C++ demo:** uses `backend/server.cpp` and saves sample records in `data/donors.txt` and `data/requests.txt`.
-- **Online demo:** GitHub Pages hosts the frontend; the Node.js API in `backend/server.js` stores records in SQLite.
+- **Online demo:** GitHub Pages hosts the frontend; the Node.js API in `backend/server.js` stores records in a Neon PostgreSQL database.
 
 Use sample data only. This prototype is not a medical service and is not ready for real donor or patient information.
 
@@ -34,9 +34,9 @@ The Render service should use the Dockerfile in `backend/` with:
 - Environment variable `ADMIN_PASSWORD`: set a strong secret in the Render dashboard
 - Environment variable `NODE_ENV`: `production`
 - Environment variable `FRONTEND_ORIGINS`: `https://aabdulmnan95.github.io`
-- Persistent disk mount path: `/var/data` (the container stores SQLite at `/var/data/bloodconnect.db`)
+- Environment variable `DATABASE_URL`: the Neon PostgreSQL connection string, stored as a secret in the Render dashboard
 
-Attach and verify the persistent disk before relying on records surviving redeploys. The online admin page uses the Node login; set its password as a Render secret. Local C++ records and online SQLite records are separate and are not automatically copied between them.
+Create a Neon PostgreSQL project, copy its connection string into Render's `DATABASE_URL` environment setting, and deploy the service. On startup, the Node API creates the required tables if they do not exist. Keep the connection string private: do not put it in frontend files, commit it, or send it in chat. Neon Free can scale its database to zero while idle, so the first request after inactivity may take longer. Local C++ records and online PostgreSQL records are separate and are not copied automatically. Existing SQLite records are not imported automatically either.
 
 If the Render service was previously configured to run `backend/backend/server.js`, update it to build the `backend/Dockerfile` as described above. That nested file is a legacy in-memory demo and loses records when it restarts.
 

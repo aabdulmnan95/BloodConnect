@@ -1,37 +1,45 @@
-const Database = require("better-sqlite3");
-const fs = require("fs");
-const path = require("path");
+const { Pool } = require("pg");
 
-const dbPath = process.env.DATABASE_PATH || path.join(__dirname, "bloodconnect.db");
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+    throw new Error("DATABASE_URL is required. Set it to the Neon PostgreSQL connection string.");
+}
 
-const db = new Database(dbPath);
+const pool = new Pool({
+    connectionString,
+    ssl: true,
+    connectionTimeoutMillis: 10000,
+    max: 5
+});
 
-// Create donors table
-db.exec(`
-    CREATE TABLE IF NOT EXISTS donors (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        age INTEGER NOT NULL,
-        bloodGroup TEXT NOT NULL,
-        contact TEXT NOT NULL,
-        city TEXT NOT NULL,
-        available INTEGER DEFAULT 1
-    );
-`);
+pool.on("error", error => {
+    console.error("Unexpected PostgreSQL connection error:", error);
+});
 
-// Create blood requests table
-db.exec(`
-    CREATE TABLE IF NOT EXISTS requests (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        patient TEXT NOT NULL,
-        bloodGroup TEXT NOT NULL,
-        hospital TEXT NOT NULL,
-        city TEXT NOT NULL,
-        contact TEXT NOT NULL
-    );
-`);
+async function initializeDatabase() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS donors (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            age INTEGER NOT NULL CHECK (age BETWEEN 18 AND 65),
+            blood_group TEXT NOT NULL,
+            contact TEXT NOT NULL,
+            city TEXT NOT NULL,
+            available BOOLEAN NOT NULL DEFAULT TRUE
+        );
+    `);
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS requests (
+            id BIGSERIAL PRIMARY KEY,
+            patient TEXT NOT NULL,
+            blood_group TEXT NOT NULL,
+            hospital TEXT NOT NULL,
+            city TEXT NOT NULL,
+            contact TEXT NOT NULL
+        );
+    `);
 
-console.log("BloodConnect database connected successfully.");
+    console.log("BloodConnect PostgreSQL database connected successfully.");
+}
 
-module.exports = db;
+module.exports = { pool, initializeDatabase };

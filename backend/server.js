@@ -1,9 +1,11 @@
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
-const db = require("./database/db");
+const { pool, initializeDatabase } = require("./database/db");
+
 const app = express();
 const PORT = process.env.PORT || 8080;
+let databaseReady = false;
 
 const frontendOrigins = new Set(
     (process.env.FRONTEND_ORIGINS || "https://aabdulmnan95.github.io")
@@ -29,10 +31,14 @@ const validGroups = [
 ];
 
 // Health check
-app.get("/api/health", (req, res) => {
-    res.json({
-        status: "BloodConnect server is running"
-    });
+app.get("/api/health", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+        res.json({ status: "BloodConnect server is running" });
+    } catch (error) {
+        console.error("Database health check failed:", error);
+        res.status(503).json({ error: "Database is temporarily unavailable." });
+    }
 });
 
 // Admin login
@@ -56,12 +62,11 @@ app.post("/api/admin/login", (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString("hex");
-
     adminSessions.set(token, Date.now() + SESSION_TTL_MS);
 
     res.json({
         message: "Login successful.",
-        token: token
+        token
     });
 });
 
@@ -82,37 +87,33 @@ function verifyAdmin(req, res, next) {
 // Admin logout
 app.post("/api/admin/logout", verifyAdmin, (req, res) => {
     const token = req.get("authorization").slice("Bearer ".length);
-
     adminSessions.delete(token);
-
-    res.json({
-        message: "Logged out successfully."
-    });
+    res.json({ message: "Logged out successfully." });
 });
 
 // Admin-only records (include contact details).
-app.get("/api/admin/donors", verifyAdmin, (req, res) => {
+app.get("/api/admin/donors", verifyAdmin, async (req, res) => {
     try {
-        const donors = db.prepare(`
-            SELECT id, name, age, bloodGroup, contact, city, available
+        const result = await pool.query(`
+            SELECT id, name, age, blood_group AS "bloodGroup", contact, city, available
             FROM donors
-            ORDER BY name COLLATE NOCASE
-        `).all().map(donor => ({ ...donor, available: Boolean(donor.available) }));
-        res.json({ donors });
+            ORDER BY LOWER(name), name
+        `);
+        res.json({ donors: result.rows });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Unable to load donor records." });
     }
 });
 
-app.get("/api/admin/requests", verifyAdmin, (req, res) => {
+app.get("/api/admin/requests", verifyAdmin, async (req, res) => {
     try {
-        const requests = db.prepare(`
-            SELECT patient, bloodGroup, hospital, city, contact
+        const result = await pool.query(`
+            SELECT patient, blood_group AS "bloodGroup", hospital, city, contact
             FROM requests
             ORDER BY id DESC
-        `).all();
-        res.json({ requests });
+        `);
+        res.json({ requests: result.rows });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Unable to load blood requests." });
@@ -120,7 +121,7 @@ app.get("/api/admin/requests", verifyAdmin, (req, res) => {
 });
 
 // Register donor
-app.post("/api/donors", (req, res) => {
+app.post("/api/donors", async (req, res) => {
     const {
         id, name, age, bloodGroup,
         contact, city, available
@@ -144,71 +145,70 @@ app.post("/api/donors", (req, res) => {
     }
 
     try {
-        const insertDonor = db.prepare(`
+        await pool.query(`
             INSERT INTO donors
-            (id, name, age, bloodGroup, contact, city, available)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        `);
-
-        insertDonor.run(
+                (id, name, age, blood_group, contact, city, available)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `, [
             id.trim(),
             name.trim(),
             donorAge,
             group,
             contact.trim(),
             city.trim(),
-            available === "0" || available === false ? 0 : 1
-        );
+            available === "0" || available === false ? false : true
+        ]);
 
-        res.status(201).json({
-            message: "Donor registered successfully."
-        });
-
+        res.status(201).json({ message: "Donor registered successfully." });
     } catch (error) {
-        if (error.code === "SQLITE_CONSTRAINT_PRIMARYKEY") {
-            return res.status(400).json({
-                error: "This donor ID already exists."
-            });
+        if (error.code === "23505") {
+            return res.status(400).json({ error: "This donor ID already exists." });
         }
 
         console.error(error);
-        res.status(500).json({
-            error: "Unable to register donor."
-        });
+        res.status(500).json({ error: "Unable to register donor." });
     }
 });
+
 // Search donors
-app.get("/api/donors", (req, res) => {
+app.get("/api/donors", async (req, res) => {
     const group = String(req.query.group || "").toUpperCase();
     const city = String(req.query.city || "").trim();
 
+    if (group && !validGroups.includes(group)) {
+        return res.status(400).json({ error: "Select a valid blood group." });
+    }
+    if (city.length > 120) {
+        return res.status(400).json({ error: "City search is too long." });
+    }
+
+    const conditions = ["available = TRUE"];
+    const values = [];
+    if (group) {
+        values.push(group);
+        conditions.push(`blood_group = $${values.length}`);
+    }
+    if (city) {
+        values.push(`%${city}%`);
+        conditions.push(`city ILIKE $${values.length}`);
+    }
+
     try {
-        if (group && !validGroups.includes(group)) {
-            return res.status(400).json({ error: "Select a valid blood group." });
-        }
-        if (city.length > 120) {
-            return res.status(400).json({ error: "City search is too long." });
-        }
-        const donors = db.prepare(`
-            SELECT id, name, age, bloodGroup, city, available
+        const result = await pool.query(`
+            SELECT id, name, age, blood_group AS "bloodGroup", city, available
             FROM donors
-            WHERE 1 = 1
-            AND available = 1
-            AND (? = '' OR bloodGroup = ?)
-            AND (? = '' OR city LIKE ?)
-        `).all(group, group, city, `%${city}%`);
-
-        res.json({ donors });
-
+            WHERE ${conditions.join(" AND ")}
+            ORDER BY LOWER(name), name
+        `, values);
+        res.json({ donors: result.rows });
     } catch (error) {
         console.error(error);
-        res.status(500).json({
-            error: "Unable to search donors."
-        });
+        res.status(500).json({ error: "Unable to search donors." });
     }
 });
+
 // Submit blood request
-app.post("/api/requests", (req, res) => {
+app.post("/api/requests", async (req, res) => {
     const {
         patient, bloodGroup,
         hospital, city, contact
@@ -229,32 +229,40 @@ app.post("/api/requests", (req, res) => {
     }
 
     try {
-        const insertRequest = db.prepare(`
-            INSERT INTO requests
-            (patient, bloodGroup, hospital, city, contact)
-            VALUES (?, ?, ?, ?, ?)
-        `);
-
-        insertRequest.run(
+        await pool.query(`
+            INSERT INTO requests (patient, blood_group, hospital, city, contact)
+            VALUES ($1, $2, $3, $4, $5)
+        `, [
             patient.trim(),
             group,
             hospital.trim(),
             city.trim(),
             contact.trim()
-        );
+        ]);
 
-        res.status(201).json({
-            message: "Blood request submitted successfully."
-        });
-
+        res.status(201).json({ message: "Blood request submitted successfully." });
     } catch (error) {
         console.error(error);
-        res.status(500).json({
-            error: "Unable to submit blood request."
-        });
+        res.status(500).json({ error: "Unable to submit blood request." });
     }
 });
-// Start server
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`BloodConnect server running on port ${PORT}`);
+
+async function startServer() {
+    await initializeDatabase();
+    const server = app.listen(PORT, "0.0.0.0", () => {
+        console.log(`BloodConnect server running on port ${PORT}`);
+    });
+
+    for (const signal of ["SIGINT", "SIGTERM"]) {
+        process.once(signal, () => {
+            server.close(() => {
+                pool.end().finally(() => process.exit(0));
+            });
+        });
+    }
+}
+
+startServer().catch(error => {
+    console.error("BloodConnect server failed to start:", error);
+    process.exit(1);
 });
