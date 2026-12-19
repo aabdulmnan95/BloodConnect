@@ -19,9 +19,10 @@ const validGroups = [
     "AB+", "AB-", "O+", "O-"
 ];
 
+// Health check
 app.get("/api/health", (req, res) => {
     res.json({
-        status: "BloodConnect JavaScript server is running"
+        status: "BloodConnect server is running"
     });
 });
 
@@ -50,6 +51,7 @@ app.post("/api/admin/login", (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString("hex");
+
     adminSessions.add(token);
 
     res.json({
@@ -58,11 +60,12 @@ app.post("/api/admin/login", (req, res) => {
     });
 });
 
-// Protect admin routes
+// Admin authentication
 function verifyAdmin(req, res, next) {
-    const token = req.headers.authorization;
+    const token = req.headers.authorization || "";
+    const cleanToken = token.replace("Bearer ", "");
 
-    if (!token || !adminSessions.has(token.replace("Bearer ", ""))) {
+    if (!adminSessions.has(cleanToken)) {
         return res.status(401).json({
             error: "Admin login required."
         });
@@ -71,7 +74,7 @@ function verifyAdmin(req, res, next) {
     next();
 }
 
-// Admin dashboard data
+// Admin dashboard
 app.get("/api/admin/dashboard", verifyAdmin, (req, res) => {
     res.json({
         totalDonors: donors.length,
@@ -85,6 +88,7 @@ app.get("/api/admin/dashboard", verifyAdmin, (req, res) => {
 // Admin logout
 app.post("/api/admin/logout", verifyAdmin, (req, res) => {
     const token = req.headers.authorization.replace("Bearer ", "");
+
     adminSessions.delete(token);
 
     res.json({
@@ -94,28 +98,41 @@ app.post("/api/admin/logout", verifyAdmin, (req, res) => {
 
 // Register donor
 app.post("/api/donors", (req, res) => {
-    const { id, name, age, bloodGroup, contact, city, available } = req.body;
+    const {
+        id, name, age, bloodGroup,
+        contact, city, available
+    } = req.body;
 
     const donorAge = Number(age);
     const group = String(bloodGroup || "").toUpperCase();
 
-    if (!id || !name || !contact || !city ||
-        !Number.isInteger(donorAge) || donorAge < 18 ||
-        donorAge > 65 || !validGroups.includes(group)) {
+    if (
+        !id || !name || !contact || !city ||
+        !Number.isInteger(donorAge) ||
+        donorAge < 18 || donorAge > 65 ||
+        !validGroups.includes(group)
+    ) {
         return res.status(400).json({
             error: "Please enter valid details. Age must be 18–65."
         });
     }
 
-    if (donors.some(d => d.id.toLowerCase() === id.toLowerCase())) {
+    if (donors.some(d =>
+        d.id.toLowerCase() === id.toLowerCase()
+    )) {
         return res.status(400).json({
             error: "This donor ID already exists."
         });
     }
 
     donors.push({
-        id, name, age: donorAge, bloodGroup: group,
-        contact, city, available: available === "1"
+        id,
+        name,
+        age: donorAge,
+        bloodGroup: group,
+        contact,
+        city,
+        available: available === "1"
     });
 
     res.status(201).json({
@@ -134,4 +151,43 @@ app.get("/api/donors", (req, res) => {
         .filter(d => !city || d.city.toLowerCase().includes(city))
         .map(({ contact, ...publicDonor }) => publicDonor);
 
-    res.json({ donors
+    res.json({
+        donors: results
+    });
+});
+
+// Submit blood request
+app.post("/api/requests", (req, res) => {
+    const {
+        patient, bloodGroup,
+        hospital, city, contact
+    } = req.body;
+
+    const group = String(bloodGroup || "").toUpperCase();
+
+    if (
+        !patient || !hospital || !city ||
+        !contact || !validGroups.includes(group)
+    ) {
+        return res.status(400).json({
+            error: "Please complete all fields and select a valid blood group."
+        });
+    }
+
+    requests.push({
+        patient,
+        bloodGroup: group,
+        hospital,
+        city,
+        contact
+    });
+
+    res.status(201).json({
+        message: "Blood request submitted successfully."
+    });
+});
+
+// Start server
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`BloodConnect server running on port ${PORT}`);
+});
